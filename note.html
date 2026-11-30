@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Quest - Notes & PDF</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+</head>
+<body>
+<header class="navbar">
+  <a class="brand" href="index.html">Study Quest</a>
+  <nav class="nav-links">
+    <a href="index.html">Home</a>
+    <a href="dashboard.html">Dashboard</a>
+    <a class="active" href="notes.html">Notes &amp; PDF</a>
+    <a href="about.html">About</a>
+  </nav>
+</header>
+
+<main class="container">
+  <h1 class="page-title">Notes &amp; PDF Corner / 노트 &amp; PDF</h1>
+  <p class="subtitle">Turn your own study notes into practice questions.<br>내 공부 노트로 연습 문제를 만들어 보세요.</p>
+
+  <div class="card" id="setup">
+    <h2 style="margin-top:0">📄 PDF upload / PDF 업로드</h2>
+    <p class="subtitle" style="text-align:left;margin-bottom:12px">
+      Reading PDF files is coming in the next version. For now, copy the text from your PDF and paste it below.<br>
+      PDF 읽기는 다음 버전에서 제공됩니다. 지금은 PDF의 글을 복사해서 아래에 붙여넣으세요.
+    </p>
+    <input type="file" id="pdfInput" accept="application/pdf" style="margin-bottom:8px">
+    <p id="pdfMsg" class="form-hint"></p>
+
+    <h2>✏️ Paste your notes / 노트 붙여넣기</h2>
+    <textarea id="notes" rows="9" style="width:100%;padding:14px;border:1px solid var(--border);border-radius:16px;font-family:inherit;font-size:0.95rem"
+      placeholder="Paste at least 4 sentences... / 문장을 4개 이상 붙여넣으세요..."></textarea>
+    <div class="actions-row">
+      <button class="btn btn-primary" id="makeBtn">Make questions / 문제 만들기</button>
+      <button class="btn" id="sampleBtn">Try a sample / 예시 보기</button>
+    </div>
+    <p id="setupMsg" class="form-message"></p>
+  </div>
+
+  <div class="card" id="quizBox" style="display:none">
+    <div class="quiz-header">
+      <span class="progress-label" id="qLabel"></span>
+      <span class="score-box" id="qScore">Score 0</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="qFill"></div></div>
+    <p class="question-text" id="qText"></p>
+    <div class="answer-options" id="qOptions"></div>
+    <div class="explanation" id="qExpl"></div>
+    <div class="actions-row">
+      <button class="btn btn-primary next-btn" id="nextBtn">Next / 다음</button>
+    </div>
+  </div>
+
+  <div class="card" id="resultBox" style="display:none;text-align:center">
+    <div class="score-display"><div class="big-score" id="rScore"></div></div>
+    <p class="xp-earned" id="rXp"></p>
+    <p id="rSave" class="form-hint"></p>
+    <div class="actions-row">
+      <button class="btn btn-primary" id="againBtn">New notes / 새 노트</button>
+      <a class="btn" href="dashboard.html">Dashboard / 대시보드</a>
+    </div>
+  </div>
+</main>
+
+<script>
+function $(id) { return document.getElementById(id); }
+
+var SAMPLE = "HTML is the language that gives a web page its structure. CSS is used to style the page with colors and layouts. JavaScript makes the page interactive when users click buttons. A browser reads the code and shows the finished website. Supabase gives the project a database for saving accounts and scores. GitHub Pages publishes the website so anyone can open the link.";
+
+var questions = [], current = 0, score = 0;
+
+function shuffle(a) {
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+function wordsOf(sentence) {
+  return (sentence.match(/[\p{L}\p{N}]+/gu) || []);
+}
+function isKorean(w) { return /[가-힣]/.test(w); }
+function goodWord(w) { return isKorean(w) ? w.length >= 2 : w.length >= 5; }
+
+function buildQuestions(text) {
+  var clean = text.replace(/\s+/g, " ").trim();
+  var sentences = clean.split(/(?<=[.!?。])\s+/).filter(function (s) {
+    return wordsOf(s).length >= 5;
+  });
+  var pool = [];
+  sentences.forEach(function (s) {
+    wordsOf(s).filter(goodWord).forEach(function (w) {
+      if (pool.indexOf(w.toLowerCase()) === -1) pool.push(w.toLowerCase());
+    });
+  });
+  var out = [];
+  sentences.forEach(function (s) {
+    var cands = wordsOf(s).filter(goodWord);
+    if (!cands.length) return;
+    cands.sort(function (a, b) { return b.length - a.length; });
+    var answer = cands[0];
+    var others = pool.filter(function (w) { return w !== answer.toLowerCase(); });
+    if (others.length < 3) return;
+    var options = shuffle(others).slice(0, 3);
+    options.push(answer.toLowerCase());
+    out.push({
+      text: s.replace(answer, "_____"),
+      answer: answer.toLowerCase(),
+      options: shuffle(options),
+      full: s
+    });
+  });
+  return shuffle(out).slice(0, 10);
+}
+
+function showQuestion() {
+  var q = questions[current];
+  $("qLabel").textContent = "Question " + (current + 1) + " / " + questions.length;
+  $("qFill").style.width = (current / questions.length * 100) + "%";
+  $("qText").textContent = q.text;
+  $("qExpl").className = "explanation";
+  $("nextBtn").className = "btn btn-primary next-btn";
+  var box = $("qOptions");
+  box.className = "answer-options";
+  box.innerHTML = "";
+  q.options.forEach(function (o) {
+    var b = document.createElement("button");
+    b.className = "answer-option";
+    b.textContent = o;
+    b.onclick = function () { answer(b, o); };
+    box.appendChild(b);
+  });
+}
+
+function answer(btn, choice) {
+  var q = questions[current];
+  var box = $("qOptions");
+  box.className = "answer-options locked";
+  Array.prototype.forEach.call(box.children, function (b) {
+    if (b.textContent === q.answer) b.className = "answer-option correct";
+  });
+  if (choice === q.answer) { score++; }
+  else { btn.className = "answer-option wrong"; }
+  $("qScore").textContent = "Score " + score;
+  $("qExpl").textContent = q.full;
+  $("qExpl").className = "explanation visible";
+  $("nextBtn").className = "btn btn-primary next-btn visible";
+}
+
+async function saveScore() {
+  var xp = score * 10;
+  $("rXp").textContent = "+ " + xp + " XP";
+  try {
+    var client = (typeof sq !== "undefined") ? sq : db;
+    var u = (await client.auth.getUser()).data.user;
+    if (!u) { $("rSave").textContent = "Log in to save your score. / 점수를 저장하려면 로그인하세요."; return; }
+    await client.from("quiz_results").insert({ subject: "My Notes", score: score, total: questions.length, xp_earned: xp });
+    var p = await client.from("profiles").select("xp").eq("id", u.id).maybeSingle();
+    await client.from("profiles").update({ xp: ((p.data && p.data.xp) || 0) + xp }).eq("id", u.id);
+    $("rSave").textContent = "Saved to your dashboard! / 대시보드에 저장되었어요!";
+  } catch (e) {
+    $("rSave").textContent = "Could not save the score. / 점수를 저장하지 못했어요.";
+  }
+}
+
+function finish() {
+  $("quizBox").style.display = "none";
+  $("resultBox").style.display = "block";
+  $("rScore").textContent = score + " / " + questions.length;
+  saveScore();
+}
+
+$("nextBtn").onclick = function () {
+  current++;
+  if (current >= questions.length) { finish(); } else { showQuestion(); }
+};
+
+$("makeBtn").onclick = function () {
+  var msg = $("setupMsg");
+  questions = buildQuestions($("notes").value);
+  if (questions.length < 2) {
+    msg.className = "form-message error";
+    msg.textContent = "Please paste more text (4+ full sentences). / 문장을 더 붙여넣어 주세요 (4문장 이상).";
+    return;
+  }
+  msg.className = "form-message";
+  current = 0; score = 0;
+  $("qScore").textContent = "Score 0";
+  $("setup").style.display = "none";
+  $("quizBox").style.display = "block";
+  showQuestion();
+};
+
+$("sampleBtn").onclick = function () { $("notes").value = SAMPLE; };
+
+$("againBtn").onclick = function () {
+  $("resultBox").style.display = "none";
+  $("setup").style.display = "block";
+};
+
+$("pdfInput").onchange = function () {
+  var f = this.files[0];
+  $("pdfMsg").textContent = f
+    ? "Got \"" + f.name + "\". Reading PDFs is coming soon - please paste the text below. / 곧 지원 예정이에요. 아래에 글을 붙여넣어 주세요."
+    : "";
+};
+</script>
+</body>
+</html>
