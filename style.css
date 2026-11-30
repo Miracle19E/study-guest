@@ -5,17 +5,19 @@
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
 
-  /* Color system: dark base + green accent */
-  --bg: #0f1115;
-  --surface: #181c23;
-  --surface-2: #222732;
-  --border: #2c333f;
-  --text: #f5f7fa;
-  --text-dim: #98a2b3;
-  --accent: #22c55e;
-  --accent-hover: #16a34a;
-  --accent-soft: rgba(34, 197, 94, 0.15);
-  --danger: #ef4444;
+  /* Color system: cute pastel + purple accent */
+  --bg: #f3eeff;
+  --surface: #ffffff;
+  --surface-2: #f4f0ff;
+  --border: #e3dcff;
+  --text: #3b3563;
+  --text-dim: #8a82b8;
+  --accent: #7c5cff;
+  --accent-hover: #6a49f0;
+  --accent-soft: rgba(124, 92, 255, 0.12);
+  --pink: #ff7eb6;
+  --good: #16a34a;
+  --danger: #ef4466;
   --warning: #f59e0b;
 }
 
@@ -84,7 +86,7 @@ body {
   transition: color 0.2s, background 0.2s;
 }
 .lang-switch a:hover { color: var(--text); background: var(--surface-2); }
-.lang-switch a.active { color: #07140b; background: var(--accent); }
+.lang-switch a.active { color: #ffffff; background: var(--accent); }
 .lang-switch .lang-sep { color: var(--border); font-size: 0.82rem; }
 
 /* Auth area in the navbar (greeting + logout, or login link) */
@@ -126,7 +128,7 @@ body {
   text-decoration: none;
   transition: background 0.2s;
 }
-.nav-login:hover { background: var(--accent); color: #07140b !important; }
+.nav-login:hover { background: var(--accent); color: #ffffff !important; }
 
 /* Small button variant for navbar */
 .btn-small {
@@ -177,7 +179,7 @@ body {
 /* Primary button — bright green accent */
 .btn-primary {
   background: var(--accent);
-  color: #07140b;
+  color: #ffffff;
   border-color: var(--accent);
   font-size: 1.1rem;
   padding: 16px 40px;
@@ -228,8 +230,8 @@ body {
   right: 10px;
   font-size: 0.7rem;
   font-weight: 700;
-  color: #07140b;
-  background: var(--accent);
+  color: #ffffff;
+  background: var(--pink);
   padding: 4px 10px;
   border-radius: 999px;
 }
@@ -360,13 +362,13 @@ body {
 
 /* Feedback states after answering */
 .answer-option.correct {
-  border-color: var(--accent);
-  background: rgba(34, 197, 94, 0.20);
-  color: var(--accent);
+  border-color: var(--good);
+  background: rgba(22, 163, 74, 0.16);
+  color: var(--good);
 }
 .answer-option.wrong {
   border-color: var(--danger);
-  background: rgba(239, 68, 68, 0.18);
+  background: rgba(239, 68, 102, 0.14);
   color: var(--danger);
 }
 /* Disable hover after answering */
@@ -376,8 +378,8 @@ body {
   background: var(--surface-2);
 }
 .answer-options.locked .answer-option.correct:hover {
-  border-color: var(--accent);
-  background: rgba(34, 197, 94, 0.20);
+  border-color: var(--good);
+  background: rgba(22, 163, 74, 0.16);
 }
 
 /* One-line explanation shown after answering */
@@ -652,3 +654,72 @@ body {
   .nav-auth { gap: 8px; }
   .nav-greeting { font-size: 0.82rem; }
 }
+
+/* ===== Cute glow-up (delete from here to the end to undo) ===== */
+body {
+  background: linear-gradient(160deg, #ffe8f3 0%, #e9e6ff 50%, #dff6ff 100%) fixed;
+  overflow-x: hidden;
+}
+/* floating decorations on every page (no HTML needed) */
+body::before, body::after {
+  position: fixed; font-size: 26px; opacity: .55; pointer-events: none; z-index: 0;
+  animation: sq-float 6s ease-in-out infinite;
+}
+body::before { content: "\2728"; top: 14%; left: 4%; }
+body::after  { content: "\1F338"; bottom: 10%; right: 5%; animation-delay: 2s; }
+@keyframes sq-float {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-14px) rotate(12deg); }
+}
+.navbar, .container { position: relative; z-index: 1; }
+
+.navbar {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(6px);
+  border-bottom: 0;
+  box-shadow: 0 4px 0 #e3dcff;
+  border-radius: 0 0 24px 24px;
+}
+.brand { color: var(--accent); }
+.brand::before { content: "\1F423  "; }
+.nav-links a { color: var(--accent); font-weight: 700; }
+.nav-links a:hover, .nav-links a.active { color: #fff; background: var(--accent); }
+
+.page-title { color: var(--accent); }
+.hero h1 .accent { color: var(--pink); }
+
+.card, .school-card, .choice-btn, .stat-card {
+  border: 0;
+  border-radius: 24px;
+  box-shadow: 0 6px 0 #e3dcff, 0 12px 24px rgba(124, 92, 255, 0.12);
+}
+.school-card:hover, .choice-btn:hover { transform: translateY(-4px) rotate(-0.6deg); }
+.school-card.our-school { box-shadow: 0 6px 0 var(--pink), 0 12px 24px rgba(255, 126, 182, 0.3); }
+.school-card .emoji, .choice-btn .emoji { font-size: 2.2rem; animation: sq-bounce 2.4s ease-in-out infinite; }
+@keyframes sq-bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+.btn {
+  border: 0; border-radius: 999px; background: #fff; color: var(--accent);
+  box-shadow: 0 4px 0 #d9d1ff;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn-primary {
+  background: linear-gradient(135deg, var(--pink), var(--accent));
+  color: #fff; box-shadow: 0 5px 0 #5b3fd1;
+}
+.btn-primary:hover { background: linear-gradient(135deg, var(--pink), var(--accent-hover)); }
+
+.progress-bar { height: 14px; background: #efeafd; }
+.progress-bar .progress-fill {
+  background: repeating-linear-gradient(45deg, #ff8fc7, #ff8fc7 10px, #ffb3dc 10px, #ffb3dc 20px);
+}
+.answer-option { border-radius: 18px; box-shadow: 0 3px 0 #e3dcff; background: #fff; }
+.answer-option:hover { transform: translateY(-2px); }
+.question-text { color: var(--text); }
+.timer { color: #d97706; background: #fff3c4; }
+.score-box { background: #ffd9ec; color: #c2185b; }
+.score-display .big-score, .xp-earned { color: var(--pink); }
+.stat-card .stat-value { color: var(--accent); }
+.form-field input, .form-field select { background: #fff; border-radius: 16px; }
+.lang-switch { background: #fff; }
+.nav-logout { background: #fff; }
