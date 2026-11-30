@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Quest - Account</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+</head>
+<body>
+<main style="max-width:420px;margin:30px auto;padding:0 16px;font-family:sans-serif">
+  <h1>Study Quest Account / 계정</h1>
+
+  <div id="statusCard" style="display:none;border:1px solid #ccc;border-radius:12px;padding:16px;margin-bottom:16px">
+    <p id="statusText"></p>
+    <p id="xpText"></p>
+    <button id="logoutBtn">Log out / 로그아웃</button>
+  </div>
+
+  <div id="authBox">
+    <p>
+      <button id="tabSignup">Sign up / 가입</button>
+      <button id="tabLogin">Log in / 로그인</button>
+    </p>
+    <form id="authForm">
+      <div id="signupFields">
+        <p><input id="name" placeholder="Name / 이름" style="width:100%"></p>
+        <p><input id="nickname" placeholder="Nickname / 닉네임" style="width:100%"></p>
+        <p><input id="age" type="number" placeholder="Age / 나이" style="width:100%"></p>
+        <p>
+          <select id="education" style="width:100%">
+            <option>Middle school</option>
+            <option>High school</option>
+            <option selected>University</option>
+          </select>
+        </p>
+      </div>
+      <p><input id="email" type="email" placeholder="Email / 이메일" required style="width:100%"></p>
+      <p><input id="password" type="password" placeholder="Password (6+) / 비밀번호" required style="width:100%"></p>
+      <button type="submit" id="submitBtn">Sign up / 가입</button>
+    </form>
+  </div>
+
+  <p id="message" style="margin-top:12px"></p>
+  <p><a href="index.html">Home / 홈</a></p>
+</main>
+
+<script>
+var mode = "signup";
+function $(id) { return document.getElementById(id); }
+function say(t) { $("message").textContent = t; }
+
+function setMode(m) {
+  mode = m;
+  $("signupFields").style.display = (m === "signup") ? "block" : "none";
+  $("submitBtn").textContent = (m === "signup") ? "Sign up / 가입" : "Log in / 로그인";
+  say("");
+}
+$("tabSignup").onclick = function () { setMode("signup"); };
+$("tabLogin").onclick = function () { setMode("login"); };
+
+async function refresh() {
+  var res = await db.auth.getUser();
+  var user = res.data.user;
+  if (!user) {
+    $("statusCard").style.display = "none";
+    $("authBox").style.display = "block";
+    return;
+  }
+  var p = await db.from("profiles").select("nickname,xp").eq("id", user.id).single();
+  var xp = (p.data && p.data.xp) || 0;
+  var nick = (p.data && p.data.nickname) || user.email;
+  $("statusText").textContent = "Logged in as " + nick + " (" + user.email + ")";
+  $("xpText").textContent = "XP: " + xp + "  |  Level: " + (1 + Math.floor(xp / 50));
+  $("statusCard").style.display = "block";
+  $("authBox").style.display = "none";
+}
+
+$("authForm").onsubmit = async function (e) {
+  e.preventDefault();
+  var email = $("email").value.trim();
+  var password = $("password").value;
+  if (mode === "signup") {
+    var r = await db.auth.signUp({
+      email: email,
+      password: password,
+      options: { data: {
+        name: $("name").value.trim(),
+        nickname: $("nickname").value.trim(),
+        age: $("age").value,
+        education: $("education").value
+      } }
+    });
+    if (r.error) { say("Error: " + r.error.message); return; }
+    if (!r.data.session) { say("Check your email to confirm, then log in."); return; }
+    say("Account created! / 가입 완료!");
+  } else {
+    var l = await db.auth.signInWithPassword({ email: email, password: password });
+    if (l.error) { say("Error: " + l.error.message); return; }
+    say("Welcome back! / 환영합니다!");
+  }
+  refresh();
+};
+
+$("logoutBtn").onclick = async function () {
+  await db.auth.signOut();
+  say("Logged out / 로그아웃 되었습니다");
+  refresh();
+};
+
+setMode("signup");
+refresh();
+</script>
+</body>
+</html>
