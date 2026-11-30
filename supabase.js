@@ -14,3 +14,4 @@ var SUPABASE_KEY = "sb_publishable_s1oS7beHqYojIjxKZ6ATuQ_bRbfdQmK";
 // (named `sq` to avoid clashing with the CDN's own `supabase` global,
 // which holds the library object with .createClient)
 var sq = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+var db = sq;
