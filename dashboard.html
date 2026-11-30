@@ -77,6 +77,13 @@
     background: linear-gradient(135deg, #ff7eb6, #7c5cff); box-shadow: 0 5px 0 #5b3fd1; transition: transform .1s;
   }
   .btn:hover { transform: translateY(-2px); }
+  .rep { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+  .rep div { background: #faf8ff; border-radius: 14px; padding: 10px 12px; font-size: 13px; color: #6b648f; }
+  .rep b { display: block; font-size: 20px; color: #3b3563; }
+  .subrow { margin-bottom: 10px; font-size: 14px; }
+  .subrow .top { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 4px; }
+  .subrow .track { background: #efeafd; border-radius: 999px; height: 12px; overflow: hidden; }
+  .subrow .fill { height: 100%; border-radius: 999px; width: 0; transition: width 1s ease; }
   .hidden { display: none; }
   @media (max-width: 480px) { .hero { flex-direction: column; text-align: center; } .bubble::before { display: none; } }
 </style>
@@ -88,6 +95,7 @@
 <nav>
   <a href="index.html">🏠 Home / 홈</a>
   <a href="school.html">🎮 Play / 퀴즈</a>
+  <a href="notes.html">📄 Notes &amp; PDF / 노트</a>
   <a href="account.html">👤 Account / 계정</a>
 </nav>
 
@@ -122,6 +130,17 @@
     <div class="card">
       <h2>📝 Last 5 quizzes / 최근 퀴즈 5개</h2>
       <div id="list"></div>
+    </div>
+
+    <div class="card">
+      <h2>📈 Progress report / 학습 리포트</h2>
+      <div class="rep">
+        <div>Accuracy / 정답률<b id="repAcc">-</b></div>
+        <div>Average score / 평균 점수<b id="repAvg">-</b></div>
+        <div>This week / 이번 주<b id="repWeek">-</b></div>
+        <div>Best subject / 강한 과목<b id="repBest">-</b></div>
+      </div>
+      <div id="subjects"></div>
     </div>
 
     <div class="card">
@@ -178,7 +197,7 @@ async function load() {
 
   var r = await client.from("quiz_results")
     .select("subject,score,total,created_at")
-    .order("created_at", { ascending: false }).limit(50);
+    .order("created_at", { ascending: false }).limit(200);
   var rows = r.data || [];
   $("count").textContent = rows.length;
 
@@ -213,6 +232,43 @@ async function load() {
     var pct = stats[k].t ? stats[k].s / stats[k].t * 100 : 100;
     if (pct < worstPct) { worstPct = pct; worst = k; }
   }
+  // ----- progress report -----
+  var totS = 0, totT = 0, weekCount = 0, sumPct = 0, bestName = null, bestPct = -1;
+  var weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+  rows.forEach(function (x) {
+    totS += x.score; totT += x.total;
+    sumPct += x.total ? x.score / x.total * 100 : 0;
+    if (new Date(x.created_at).getTime() >= weekAgo) weekCount++;
+  });
+  var colors = ["#ff7eb6", "#7c5cff", "#2bb5e8", "#f5a623", "#34c38f"];
+  var box = $("subjects"), ci = 0;
+  for (var sName in stats) {
+    var sp = stats[sName].t ? Math.round(stats[sName].s / stats[sName].t * 100) : 0;
+    if (sp > bestPct) { bestPct = sp; bestName = sName; }
+    var row = document.createElement("div");
+    row.className = "subrow";
+    var top = document.createElement("div");
+    top.className = "top";
+    var a = document.createElement("span"); a.textContent = sName;
+    var b = document.createElement("span"); b.textContent = sp + "%";
+    top.appendChild(a); top.appendChild(b);
+    var track = document.createElement("div"); track.className = "track";
+    var fill = document.createElement("div"); fill.className = "fill";
+    fill.style.background = colors[ci % colors.length]; ci++;
+    track.appendChild(fill);
+    row.appendChild(top); row.appendChild(track);
+    box.appendChild(row);
+    (function (f, w) { setTimeout(function () { f.style.width = w + "%"; }, 300); })(fill, sp);
+  }
+  if (rows.length) {
+    $("repAcc").textContent = Math.round(totS / totT * 100) + "%";
+    $("repAvg").textContent = Math.round(sumPct / rows.length) + "%";
+    $("repWeek").textContent = weekCount + " quiz";
+    $("repBest").textContent = bestName;
+  } else {
+    box.innerHTML = '<div class="empty">Your report appears after your first quiz 📊<br>첫 퀴즈 후에 리포트가 나타나요.</div>';
+  }
+
   $("weak").textContent = worst
     ? "🌱 " + worst + " (" + Math.round(worstPct) + "%) - try again! / 다시 도전!"
     : "Play more quizzes to find out 🔍 / 더 풀어 보세요";
